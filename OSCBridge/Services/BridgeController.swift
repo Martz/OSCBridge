@@ -1,0 +1,204 @@
+import Foundation
+import Observation
+
+/// Main controller that bridges MIDI and OSC services
+@Observable
+final class BridgeController {
+    let midiService = MIDIService()
+    let oscService = OSCService()
+
+    // Reference to app state (set during init)
+    private weak var appState: AppState?
+
+    // Debounce timers
+    private var faderDebounceTimers: [Int: Timer] = [:]
+    private let debounceInterval: TimeInterval = 0.01 // 10ms
+
+    // Prevent feedback loops
+    private var ignoreMIDIFaders: Set<Int> = []
+    private var ignoreOSCChannels: Set<Int> = []
+
+    init() {
+        setupCallbacks()
+    }
+
+    /// Configure with app state
+    func configure(with state: AppState) {
+        self.appState = state
+
+        // Apply configuration
+        oscService.configure(
+            host: state.config.oscHostAddress,
+            sendPort: state.config.oscSendPort,
+            receivePort: state.config.oscReceivePort
+        )
+    }
+
+    /// Start all services
+    func start() async {
+        // Start OSC
+        do {
+            try await oscService.start()
+            appState?.mixer.isConnected = true
+            appState?.log("OSC service started", type: .osc)
+        } catch {
+            appState?.mixer.connectionError = error.localizedDescription
+            appState?.log("OSC error: \(error.localizedDescription)", type: .error)
+        }
+
+        // Connect MIDI
+        if let deviceName = appState?.config.preferredMIDIDeviceName {
+            do {
+                try await midiService.connect(to: deviceName)
+                appState?.device.isConnected = true
+                appState?.device.deviceName = midiService.connectedDeviceName
+                appState?.log("MIDI connected: \(midiService.connectedDeviceName ?? "Unknown")", type: .midi)
+            } catch {
+                appState?.device.connectionError = error.localizedDescription
+                appState?.log("MIDI error: \(error.localizedDescription)", type: .error)
+            }
+        }
+    }
+
+    /// Stop all services
+    func stop() {
+        midiService.disconnect()
+        oscService.stop()
+        appState?.device.isConnected = false
+        appState?.mixer.isConnected = false
+    }
+
+    // MARK: - Callback Setup
+
+    private func setupCallbacks() {
+        // MIDI -> OSC callbacks
+        midiService.onFaderMove = { [weak self] faderIndex, value in
+            self?.handleFaderMove(faderIndex: faderIndex, value: value)
+        }
+
+        midiService.onButtonPress = { [weak self] button, pressed in
+            self?.handleButtonPress(button: button, pressed: pressed)
+        }
+
+        midiService.onMIDIMessage = { [weak self] message in
+            self?.appState?.device.lastMIDIMessage = message
+            self?.appState?.log(message, type: .midi)
+        }
+
+        // OSC -> State callbacks
+        oscService.onVolumeChange = { [weak self] channel, value in
+            self?.handleOSCVolumeChange(channel: channel, value: value)
+        }
+
+        oscService.onMuteChange = { [weak self] channel, muted in
+            self?.appState?.mixer.channelMutes[channel] = muted
+        }
+
+        oscService.onSoloChange = { [weak self] channel, soloed in
+            self?.appState?.mixer.channelSolos[channel] = soloed
+        }
+
+        oscService.onMasterVolumeChange = { [weak self] value in
+            self?.appState?.mixer.masterVolume = value
+        }
+
+        oscService.onOSCMessage = { [weak self] message in
+            self?.appState?.mixer.lastOSCMessage = message
+            self?.appState?.log(message, type: .osc)
+        }
+    }
+
+    // MARK: - MIDI -> OSC Handlers
+
+    private func handleFaderMove(faderIndex: Int, value: Float) {
+        // Skip if we're in a feedback prevention window
+        guard !ignoreMIDIFaders.contains(faderIndex) else { return }
+
+        // Update local state
+        appState?.device.updateFader(faderIndex, value: value)
+
+        // Debounce before sending OSC
+        faderDebounceTimers[faderIndex]?.invalidate()
+        faderDebounceTimers[faderIndex] = Timer.scheduledTimer(
+            withTimeInterval: debounceInterval,
+            repeats: false
+        ) { [weak self] _ in
+            self?.sendFaderToOSC(faderIndex: faderIndex, value: value)
+        }
+    }
+
+    private func sendFaderToOSC(faderIndex: Int, value: Float) {
+        guard let profile = appState?.profile.currentProfile else { return }
+
+        // Find mapping for this fader
+        if let mapping = profile.faderMappings.first(where: { $0.faderIndex == faderIndex }) {
+            oscService.send(address: mapping.oscAddress, value: value)
+
+            // Prevent feedback for a short window
+            ignoreOSCChannels.insert(faderIndex)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in
+                self?.ignoreOSCChannels.remove(faderIndex)
+            }
+        }
+    }
+
+    private func handleButtonPress(button: FaderportButton, pressed: Bool) {
+        guard pressed else { return } // Only handle press, not release
+
+        switch button {
+        case .mute(let channel):
+            oscService.toggleMute(channel: channel)
+            appState?.device.toggleMute(channel)
+
+        case .solo(let channel):
+            oscService.toggleSolo(channel: channel)
+            appState?.device.toggleSolo(channel)
+
+        case .bankLeft:
+            // Move bank down by 8 channels
+            if let offset = appState?.mixer.bankOffset, offset >= 8 {
+                appState?.mixer.bankOffset = offset - 8
+            }
+
+        case .bankRight:
+            // Move bank up by 8 channels
+            if let offset = appState?.mixer.bankOffset {
+                appState?.mixer.bankOffset = offset + 8
+            }
+
+        default:
+            break
+        }
+    }
+
+    // MARK: - OSC -> MIDI Handlers
+
+    private func handleOSCVolumeChange(channel: Int, value: Float) {
+        // Update mixer state
+        guard channel >= 0 && channel < appState?.mixer.channelVolumes.count ?? 0 else { return }
+        appState?.mixer.channelVolumes[channel] = value
+
+        // Skip if we're in a feedback prevention window
+        guard !ignoreOSCChannels.contains(channel) else { return }
+
+        // Calculate which fader this maps to (considering bank offset)
+        let bankOffset = appState?.mixer.bankOffset ?? 0
+        let faderIndex = channel - bankOffset
+
+        // If this channel is visible on a fader, send motor feedback
+        if faderIndex >= 0 && faderIndex < 8 {
+            // Prevent feedback
+            ignoreMIDIFaders.insert(faderIndex)
+
+            // Send to Faderport
+            midiService.sendFaderPosition(fader: faderIndex, value: value)
+
+            // Update device state
+            appState?.device.updateFader(faderIndex, value: value)
+
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in
+                self?.ignoreMIDIFaders.remove(faderIndex)
+            }
+        }
+    }
+}

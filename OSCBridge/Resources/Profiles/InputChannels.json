@@ -1,0 +1,34 @@
+{
+  "id": "00000000-0000-0000-0000-000000000001",
+  "name": "Input Channels 1-8",
+  "bus": "input",
+  "bankOffset": 0,
+  "faderMappings": [
+    { "faderIndex": 0, "oscAddress": "/1/volume1" },
+    { "faderIndex": 1, "oscAddress": "/1/volume2" },
+    { "faderIndex": 2, "oscAddress": "/1/volume3" },
+    { "faderIndex": 3, "oscAddress": "/1/volume4" },
+    { "faderIndex": 4, "oscAddress": "/1/volume5" },
+    { "faderIndex": 5, "oscAddress": "/1/volume6" },
+    { "faderIndex": 6, "oscAddress": "/1/volume7" },
+    { "faderIndex": 7, "oscAddress": "/1/volume8" }
+  ],
+  "buttonMappings": [
+    { "buttonType": "mute", "channelIndex": 0, "oscAddress": "/1/mute/1/1" },
+    { "buttonType": "mute", "channelIndex": 1, "oscAddress": "/1/mute/2/1" },
+    { "buttonType": "mute", "channelIndex": 2, "oscAddress": "/1/mute/3/1" },
+    { "buttonType": "mute", "channelIndex": 3, "oscAddress": "/1/mute/4/1" },
+    { "buttonType": "mute", "channelIndex": 4, "oscAddress": "/1/mute/5/1" },
+    { "buttonType": "mute", "channelIndex": 5, "oscAddress": "/1/mute/6/1" },
+    { "buttonType": "mute", "channelIndex": 6, "oscAddress": "/1/mute/7/1" },
+    { "buttonType": "mute", "channelIndex": 7, "oscAddress": "/1/mute/8/1" },
+    { "buttonType": "solo", "channelIndex": 0, "oscAddress": "/1/solo/1/1" },
+    { "buttonType": "solo", "channelIndex": 1, "oscAddress": "/1/solo/2/1" },
+    { "buttonType": "solo", "channelIndex": 2, "oscAddress": "/1/solo/3/1" },
+    { "buttonType": "solo", "channelIndex": 3, "oscAddress": "/1/solo/4/1" },
+    { "buttonType": "solo", "channelIndex": 4, "oscAddress": "/1/solo/5/1" },
+    { "buttonType": "solo", "channelIndex": 5, "oscAddress": "/1/solo/6/1" },
+    { "buttonType": "solo", "channelIndex": 6, "oscAddress": "/1/solo/7/1" },
+    { "buttonType": "solo", "channelIndex": 7, "oscAddress": "/1/solo/8/1" }
+  ]
+}
