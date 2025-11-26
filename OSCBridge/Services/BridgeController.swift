@@ -3,7 +3,7 @@ import Observation
 
 /// Main controller that bridges MIDI and OSC services
 @Observable
-final class BridgeController {
+final class BridgeController: @unchecked Sendable {
     let midiService = MIDIService()
     let oscService = OSCService()
 

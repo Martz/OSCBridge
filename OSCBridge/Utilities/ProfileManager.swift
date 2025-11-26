@@ -4,12 +4,16 @@ import Foundation
 actor ProfileManager {
     private let fileManager = FileManager.default
     private var profilesDirectory: URL?
+    private var isSetup = false
 
     init() {
-        setupProfilesDirectory()
+        // Setup happens lazily on first use
     }
 
-    private func setupProfilesDirectory() {
+    private func ensureSetup() {
+        guard !isSetup else { return }
+        isSetup = true
+
         guard let appSupport = fileManager.urls(
             for: .applicationSupportDirectory,
             in: .userDomainMask
@@ -32,6 +36,8 @@ actor ProfileManager {
 
     /// Load all profiles from disk
     func loadAllProfiles() async throws -> [Profile] {
+        ensureSetup()
+
         guard let directory = profilesDirectory else {
             return defaultProfiles()
         }
@@ -70,6 +76,8 @@ actor ProfileManager {
 
     /// Save a profile to disk
     func save(profile: Profile) async throws {
+        ensureSetup()
+
         guard let directory = profilesDirectory else {
             throw ProfileError.directoryNotFound
         }
@@ -87,6 +95,8 @@ actor ProfileManager {
 
     /// Delete a profile
     func delete(profile: Profile) async throws {
+        ensureSetup()
+
         guard let directory = profilesDirectory else {
             throw ProfileError.directoryNotFound
         }
@@ -101,8 +111,7 @@ actor ProfileManager {
 
     /// Duplicate a profile with a new name
     func duplicate(profile: Profile, newName: String) async throws -> Profile {
-        var newProfile = profile
-        newProfile = Profile(
+        let newProfile = Profile(
             id: UUID(),
             name: newName,
             bus: profile.bus,
@@ -128,16 +137,16 @@ actor ProfileManager {
     func importProfile(from url: URL) async throws -> Profile {
         let data = try Data(contentsOf: url)
         let decoder = JSONDecoder()
-        var profile = try decoder.decode(Profile.self, from: data)
+        let decoded = try decoder.decode(Profile.self, from: data)
 
         // Assign new ID to avoid conflicts
-        profile = Profile(
+        let profile = Profile(
             id: UUID(),
-            name: profile.name,
-            bus: profile.bus,
-            bankOffset: profile.bankOffset,
-            faderMappings: profile.faderMappings,
-            buttonMappings: profile.buttonMappings
+            name: decoded.name,
+            bus: decoded.bus,
+            bankOffset: decoded.bankOffset,
+            faderMappings: decoded.faderMappings,
+            buttonMappings: decoded.buttonMappings
         )
 
         try await save(profile: profile)

@@ -4,22 +4,22 @@ import OSCKit
 
 /// Service for OSC communication with TotalMix FX
 @Observable
-final class OSCService {
-    private var client: OSCClient?
-    private var server: OSCServer?
+final class OSCService: @unchecked Sendable {
+    private var udpClient: OSCUDPClient?
+    private var udpServer: OSCUDPServer?
 
     // Configuration
     private var hostAddress: String = "127.0.0.1"
-    private var sendPort: Int = 7001
-    private var receivePort: Int = 9001
+    private var sendPort: UInt16 = 7001
+    private var receivePort: UInt16 = 9001
 
     // Callbacks
-    var onVolumeChange: ((Int, Float) -> Void)?
-    var onMuteChange: ((Int, Bool) -> Void)?
-    var onSoloChange: ((Int, Bool) -> Void)?
-    var onMasterVolumeChange: ((Float) -> Void)?
-    var onConnectionChange: ((Bool, String?) -> Void)?
-    var onOSCMessage: ((String) -> Void)?
+    var onVolumeChange: (@Sendable (Int, Float) -> Void)?
+    var onMuteChange: (@Sendable (Int, Bool) -> Void)?
+    var onSoloChange: (@Sendable (Int, Bool) -> Void)?
+    var onMasterVolumeChange: (@Sendable (Float) -> Void)?
+    var onConnectionChange: (@Sendable (Bool, String?) -> Void)?
+    var onOSCMessage: (@Sendable (String) -> Void)?
 
     // State
     private(set) var isConnected = false
@@ -30,24 +30,28 @@ final class OSCService {
     /// Configure OSC ports
     func configure(host: String, sendPort: Int, receivePort: Int) {
         self.hostAddress = host
-        self.sendPort = sendPort
-        self.receivePort = receivePort
+        self.sendPort = UInt16(sendPort)
+        self.receivePort = UInt16(receivePort)
     }
 
     /// Start OSC client and server
     func start() async throws {
-        // Create OSC client for sending
-        client = OSCClient()
+        // Create UDP client for sending
+        udpClient = OSCUDPClient()
 
-        // Create OSC server for receiving feedback
-        server = OSCServer(port: UInt16(receivePort)) { [weak self] message, _ in
-            self?.handleOSCMessage(message)
+        // Create UDP server for receiving
+        udpServer = OSCUDPServer(port: receivePort) { [weak self] message, timeTag in
+            Task { @MainActor in
+                self?.handleOSCMessage(message)
+            }
         }
 
         do {
-            try server?.start()
+            try udpServer?.start()
             isConnected = true
-            onConnectionChange?(true, nil)
+            await MainActor.run {
+                onConnectionChange?(true, nil)
+            }
         } catch {
             lastError = error.localizedDescription
             throw OSCServiceError.serverStartFailed(error.localizedDescription)
@@ -56,21 +60,21 @@ final class OSCService {
 
     /// Stop OSC communication
     func stop() {
-        server?.stop()
-        server = nil
-        client = nil
+        udpServer?.stop()
+        udpServer = nil
+        udpClient = nil
         isConnected = false
         onConnectionChange?(false, nil)
     }
 
     /// Send an OSC message
     func send(address: String, value: Float) {
-        guard let client = client else { return }
+        guard let client = udpClient else { return }
 
         let message = OSCMessage(address, values: [value])
 
         do {
-            try client.send(message, to: hostAddress, port: UInt16(sendPort))
+            try client.send(message, to: hostAddress, port: sendPort)
             onOSCMessage?("Sent: \(address) \(value)")
         } catch {
             onOSCMessage?("Send error: \(error.localizedDescription)")
@@ -106,15 +110,32 @@ final class OSCService {
     }
 
     /// Handle incoming OSC messages from TotalMix
+    @MainActor
     private func handleOSCMessage(_ message: OSCMessage) {
         let address = message.addressPattern.stringValue
         onOSCMessage?("Received: \(address) \(message.values)")
+
+        // Extract float value from message
+        guard let firstValue = message.values.first else { return }
+        let floatValue: Float?
+
+        if let f = firstValue as? Float {
+            floatValue = f
+        } else if let d = firstValue as? Double {
+            floatValue = Float(d)
+        } else if let i = firstValue as? Int32 {
+            floatValue = Float(i)
+        } else if let i = firstValue as? Int {
+            floatValue = Float(i)
+        } else {
+            floatValue = nil
+        }
 
         // Parse volume feedback
         if address.hasPrefix("/1/volume") {
             if let channelStr = address.components(separatedBy: "volume").last,
                let channel = Int(channelStr),
-               let value = message.values.first as? Float {
+               let value = floatValue {
                 onVolumeChange?(channel - 1, value)
             }
         }
@@ -122,7 +143,7 @@ final class OSCService {
         // Parse mute feedback
         else if address.contains("/mute/") {
             if let parts = parseChannelAddress(address, pattern: "mute"),
-               let value = message.values.first as? Float {
+               let value = floatValue {
                 onMuteChange?(parts.channel - 1, value > 0.5)
             }
         }
@@ -130,14 +151,14 @@ final class OSCService {
         // Parse solo feedback
         else if address.contains("/solo/") {
             if let parts = parseChannelAddress(address, pattern: "solo"),
-               let value = message.values.first as? Float {
+               let value = floatValue {
                 onSoloChange?(parts.channel - 1, value > 0.5)
             }
         }
 
         // Parse master volume
         else if address == "/1/mastervolume" || address == "/1/mastervolumeVal" {
-            if let value = message.values.first as? Float {
+            if let value = floatValue {
                 onMasterVolumeChange?(value)
             }
         }

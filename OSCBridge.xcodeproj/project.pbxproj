@@ -1,0 +1,464 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		15B64A753D349F7681609AC9 /* OSCBridgeApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = C72B504AE82D67B93110C3F9 /* OSCBridgeApp.swift */; };
+		18B26DE10250283310E1E579 /* BridgeController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AA3CA1831ACD98789CED18A /* BridgeController.swift */; };
+		251AC39ADE74E02188654112 /* DeviceState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B92B8BF2109EDFCFC2DE963 /* DeviceState.swift */; };
+		26DD05E82A4AA8B2DBE7A8EC /* ProfileState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D8ACE90BA4EDF44BD3CF7FA /* ProfileState.swift */; };
+		2EC161E67B85D7640224590A /* MIDIKit in Frameworks */ = {isa = PBXBuildFile; productRef = 6B1C95D495AA1475983D1999 /* MIDIKit */; };
+		6873846F32905CC3A3565D71 /* AppConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = 555B421B0EC152D906B8B155 /* AppConfiguration.swift */; };
+		A3453B6A05DC65F283F01C9A /* ProfileManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8D7ED5702383B0ACE96C40B /* ProfileManager.swift */; };
+		ACAC62DF8BE5FE3E76BC5775 /* ValueConverter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2AF94294A5BE0960EDFDB575 /* ValueConverter.swift */; };
+		B12319BA21309DE0CF651762 /* AppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEA5557382D47121770208EE /* AppState.swift */; };
+		B783F602D6118CF8946F3E40 /* OSCService.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7451A082C62374B31650262 /* OSCService.swift */; };
+		BA07F5EAEBF6B6D112C415B6 /* OSCKit in Frameworks */ = {isa = PBXBuildFile; productRef = DAD17CD0FDCFDDAE2F2A4F8D /* OSCKit */; };
+		C672A480351519BE23F7174F /* InputChannels.json in Resources */ = {isa = PBXBuildFile; fileRef = C3D1C956888D6FDD88253502 /* InputChannels.json */; };
+		D9921E10804377E8C8538ADB /* MixerState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CC64A98BC03414D6D06A453 /* MixerState.swift */; };
+		DCC4894AAC9916787D94972A /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 4017D135923FA4AEB9E89F9A /* Assets.xcassets */; };
+		E728D137FDB87C8ECDCC8550 /* MIDIService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94BF60FD9132BF8AD9ADC04E /* MIDIService.swift */; };
+		EDB71EFB2464EC1921D10C72 /* PlaybackChannels.json in Resources */ = {isa = PBXBuildFile; fileRef = F418498A8A8EBEACE7F0E092 /* PlaybackChannels.json */; };
+		EE65D4D261BC58256FC3BBE9 /* MainView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 47BF68F1B13F658AAF8CC487 /* MainView.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		1D8ACE90BA4EDF44BD3CF7FA /* ProfileState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileState.swift; sourceTree = "<group>"; };
+		298F0129171DEA07FF0CA90F /* OSCBridge.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = OSCBridge.entitlements; sourceTree = "<group>"; };
+		2AF94294A5BE0960EDFDB575 /* ValueConverter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ValueConverter.swift; sourceTree = "<group>"; };
+		3AA3CA1831ACD98789CED18A /* BridgeController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BridgeController.swift; sourceTree = "<group>"; };
+		3B92B8BF2109EDFCFC2DE963 /* DeviceState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceState.swift; sourceTree = "<group>"; };
+		4017D135923FA4AEB9E89F9A /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		47BF68F1B13F658AAF8CC487 /* MainView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainView.swift; sourceTree = "<group>"; };
+		555B421B0EC152D906B8B155 /* AppConfiguration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppConfiguration.swift; sourceTree = "<group>"; };
+		5B85C9C6AF4D6947E17C0BEC /* OSCBridge.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = OSCBridge.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		94BF60FD9132BF8AD9ADC04E /* MIDIService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MIDIService.swift; sourceTree = "<group>"; };
+		9CC64A98BC03414D6D06A453 /* MixerState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MixerState.swift; sourceTree = "<group>"; };
+		A8D7ED5702383B0ACE96C40B /* ProfileManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileManager.swift; sourceTree = "<group>"; };
+		BEA5557382D47121770208EE /* AppState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppState.swift; sourceTree = "<group>"; };
+		C3D1C956888D6FDD88253502 /* InputChannels.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = InputChannels.json; sourceTree = "<group>"; };
+		C72B504AE82D67B93110C3F9 /* OSCBridgeApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OSCBridgeApp.swift; sourceTree = "<group>"; };
+		D36BA0EBA08528505E9355E9 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		E7451A082C62374B31650262 /* OSCService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OSCService.swift; sourceTree = "<group>"; };
+		F418498A8A8EBEACE7F0E092 /* PlaybackChannels.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = PlaybackChannels.json; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		C3AA2A1FB079A71A10C1C310 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				BA07F5EAEBF6B6D112C415B6 /* OSCKit in Frameworks */,
+				2EC161E67B85D7640224590A /* MIDIKit in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		3B6FB988C7C65B7FD36042B2 /* OSCBridge */ = {
+			isa = PBXGroup;
+			children = (
+				4017D135923FA4AEB9E89F9A /* Assets.xcassets */,
+				D36BA0EBA08528505E9355E9 /* Info.plist */,
+				298F0129171DEA07FF0CA90F /* OSCBridge.entitlements */,
+				90F751847B1A571DF01A05FF /* App */,
+				EAA5A07A3319774A343F9454 /* Models */,
+				53DE1FF90F3D03C5337942A5 /* Resources */,
+				CB62D8B9694E40854FF56890 /* Services */,
+				724E54101EE36681CF209E9E /* Utilities */,
+				75272E28B5AEC1F291A4A4DB /* Views */,
+			);
+			path = OSCBridge;
+			sourceTree = "<group>";
+		};
+		53DE1FF90F3D03C5337942A5 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				8B57BC0BE0255C16F75F09DF /* Profiles */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		54412EEE038CDA3A7F8CB76F /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				5B85C9C6AF4D6947E17C0BEC /* OSCBridge.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		724E54101EE36681CF209E9E /* Utilities */ = {
+			isa = PBXGroup;
+			children = (
+				A8D7ED5702383B0ACE96C40B /* ProfileManager.swift */,
+				2AF94294A5BE0960EDFDB575 /* ValueConverter.swift */,
+			);
+			path = Utilities;
+			sourceTree = "<group>";
+		};
+		75272E28B5AEC1F291A4A4DB /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				47BF68F1B13F658AAF8CC487 /* MainView.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		8B57BC0BE0255C16F75F09DF /* Profiles */ = {
+			isa = PBXGroup;
+			children = (
+				C3D1C956888D6FDD88253502 /* InputChannels.json */,
+				F418498A8A8EBEACE7F0E092 /* PlaybackChannels.json */,
+			);
+			path = Profiles;
+			sourceTree = "<group>";
+		};
+		90F751847B1A571DF01A05FF /* App */ = {
+			isa = PBXGroup;
+			children = (
+				C72B504AE82D67B93110C3F9 /* OSCBridgeApp.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		CB62D8B9694E40854FF56890 /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				3AA3CA1831ACD98789CED18A /* BridgeController.swift */,
+				94BF60FD9132BF8AD9ADC04E /* MIDIService.swift */,
+				E7451A082C62374B31650262 /* OSCService.swift */,
+			);
+			path = Services;
+			sourceTree = "<group>";
+		};
+		EAA5A07A3319774A343F9454 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				555B421B0EC152D906B8B155 /* AppConfiguration.swift */,
+				BEA5557382D47121770208EE /* AppState.swift */,
+				3B92B8BF2109EDFCFC2DE963 /* DeviceState.swift */,
+				9CC64A98BC03414D6D06A453 /* MixerState.swift */,
+				1D8ACE90BA4EDF44BD3CF7FA /* ProfileState.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		F90BA66126787F6DAB8DED9D = {
+			isa = PBXGroup;
+			children = (
+				3B6FB988C7C65B7FD36042B2 /* OSCBridge */,
+				54412EEE038CDA3A7F8CB76F /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		CBCAC9FC1C8E6448CD20FC3A /* OSCBridge */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 0331DEAB8458FAB0535A26B7 /* Build configuration list for PBXNativeTarget "OSCBridge" */;
+			buildPhases = (
+				9AAE0C516B4F5B9B2EDE9EE9 /* Sources */,
+				674FDEEF8AB919AFA57B2779 /* Resources */,
+				C3AA2A1FB079A71A10C1C310 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = OSCBridge;
+			packageProductDependencies = (
+				DAD17CD0FDCFDDAE2F2A4F8D /* OSCKit */,
+				6B1C95D495AA1475983D1999 /* MIDIKit */,
+			);
+			productName = OSCBridge;
+			productReference = 5B85C9C6AF4D6947E17C0BEC /* OSCBridge.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		398FB855D63131A3E6AEF60D /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+			};
+			buildConfigurationList = 689C5EC4A1CBC8308A56B064 /* Build configuration list for PBXProject "OSCBridge" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = F90BA66126787F6DAB8DED9D;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				FF3901FE59E73E155FB984DE /* XCRemoteSwiftPackageReference "MIDIKit" */,
+				E214717B26481AD56C0A4AFB /* XCRemoteSwiftPackageReference "OSCKit" */,
+			);
+			preferredProjectObjectVersion = 77;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				CBCAC9FC1C8E6448CD20FC3A /* OSCBridge */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		674FDEEF8AB919AFA57B2779 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				DCC4894AAC9916787D94972A /* Assets.xcassets in Resources */,
+				C672A480351519BE23F7174F /* InputChannels.json in Resources */,
+				EDB71EFB2464EC1921D10C72 /* PlaybackChannels.json in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		9AAE0C516B4F5B9B2EDE9EE9 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				6873846F32905CC3A3565D71 /* AppConfiguration.swift in Sources */,
+				B12319BA21309DE0CF651762 /* AppState.swift in Sources */,
+				18B26DE10250283310E1E579 /* BridgeController.swift in Sources */,
+				251AC39ADE74E02188654112 /* DeviceState.swift in Sources */,
+				E728D137FDB87C8ECDCC8550 /* MIDIService.swift in Sources */,
+				EE65D4D261BC58256FC3BBE9 /* MainView.swift in Sources */,
+				D9921E10804377E8C8538ADB /* MixerState.swift in Sources */,
+				15B64A753D349F7681609AC9 /* OSCBridgeApp.swift in Sources */,
+				B783F602D6118CF8946F3E40 /* OSCService.swift in Sources */,
+				A3453B6A05DC65F283F01C9A /* ProfileManager.swift in Sources */,
+				26DD05E82A4AA8B2DBE7A8EC /* ProfileState.swift in Sources */,
+				ACAC62DF8BE5FE3E76BC5775 /* ValueConverter.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		468B2D9BF434DED5AE71C764 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		AD1421B30088DB56DE8AAC55 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		F308AC54A328E2F2376C5F67 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = OSCBridge/OSCBridge.entitlements;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				INFOPLIST_FILE = OSCBridge/Info.plist;
+				INFOPLIST_GENERATION_MODE = GeneratedFile;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.oscbridge.app;
+				PRODUCT_NAME = OSCBridge;
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+		F39D914539534A11AFFEB899 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = OSCBridge/OSCBridge.entitlements;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				INFOPLIST_FILE = OSCBridge/Info.plist;
+				INFOPLIST_GENERATION_MODE = GeneratedFile;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.oscbridge.app;
+				PRODUCT_NAME = OSCBridge;
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		0331DEAB8458FAB0535A26B7 /* Build configuration list for PBXNativeTarget "OSCBridge" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F308AC54A328E2F2376C5F67 /* Debug */,
+				F39D914539534A11AFFEB899 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		689C5EC4A1CBC8308A56B064 /* Build configuration list for PBXProject "OSCBridge" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AD1421B30088DB56DE8AAC55 /* Debug */,
+				468B2D9BF434DED5AE71C764 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		E214717B26481AD56C0A4AFB /* XCRemoteSwiftPackageReference "OSCKit" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/orchetect/OSCKit";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 2.0.0;
+			};
+		};
+		FF3901FE59E73E155FB984DE /* XCRemoteSwiftPackageReference "MIDIKit" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/orchetect/MIDIKit";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 0.10.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		6B1C95D495AA1475983D1999 /* MIDIKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = FF3901FE59E73E155FB984DE /* XCRemoteSwiftPackageReference "MIDIKit" */;
+			productName = MIDIKit;
+		};
+		DAD17CD0FDCFDDAE2F2A4F8D /* OSCKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = E214717B26481AD56C0A4AFB /* XCRemoteSwiftPackageReference "OSCKit" */;
+			productName = OSCKit;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 398FB855D63131A3E6AEF60D /* Project object */;
+}

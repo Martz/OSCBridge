@@ -4,17 +4,15 @@ import MIDIKit
 
 /// Service for MIDI communication with Faderport 8
 @Observable
-final class MIDIService {
+final class MIDIService: @unchecked Sendable {
     private var midiManager: MIDIManager?
-    private var inputConnection: MIDIInputConnection?
-    private var outputConnection: MIDIOutputConnection?
 
     // Callbacks
-    var onFaderMove: ((Int, Float) -> Void)?
-    var onButtonPress: ((FaderportButton, Bool) -> Void)?
-    var onEncoderTurn: ((Int) -> Void)?
-    var onConnectionChange: ((Bool, String?) -> Void)?
-    var onMIDIMessage: ((String) -> Void)?
+    var onFaderMove: (@Sendable (Int, Float) -> Void)?
+    var onButtonPress: (@Sendable (FaderportButton, Bool) -> Void)?
+    var onEncoderTurn: (@Sendable (Int) -> Void)?
+    var onConnectionChange: (@Sendable (Bool, String?) -> Void)?
+    var onMIDIMessage: (@Sendable (String) -> Void)?
 
     // State
     private(set) var isConnected = false
@@ -51,24 +49,24 @@ final class MIDIService {
         }
 
         // Find the device
-        guard let inputEndpoint = manager.endpoints.inputs.first(where: {
+        guard let endpoint = manager.endpoints.outputs.first(where: {
             $0.displayName.contains(deviceName)
         }) else {
             throw MIDIServiceError.deviceNotFound(deviceName)
         }
 
-        // Create input connection
+        // Create connection
         do {
             try manager.addInputConnection(
-                to: .outputs([inputEndpoint]),
+                to: .outputs([endpoint]),
                 tag: "FaderportInput",
-                receiver: .events { [weak self] events in
+                receiver: .events { [weak self] events, _, _ in
                     self?.handleMIDIEvents(events)
                 }
             )
 
             isConnected = true
-            connectedDeviceName = inputEndpoint.displayName
+            connectedDeviceName = endpoint.displayName
             onConnectionChange?(true, nil)
 
         } catch {
@@ -79,8 +77,6 @@ final class MIDIService {
     /// Disconnect from current device
     func disconnect() {
         midiManager?.remove(.inputConnection, .withTag("FaderportInput"))
-        midiManager?.remove(.outputConnection, .withTag("FaderportOutput"))
-
         isConnected = false
         connectedDeviceName = nil
         onConnectionChange?(false, nil)
@@ -106,44 +102,36 @@ final class MIDIService {
                 break
             }
 
-            // Log the message
             onMIDIMessage?(event.description)
         }
     }
 
-    /// Handle pitch bend (fader movement)
     private func handlePitchBend(_ pitchBend: MIDIEvent.PitchBend) {
         let channel = Int(pitchBend.channel.intValue)
         let value = Float(pitchBend.value.bipolarUnitIntervalValue + 1.0) / 2.0
 
-        // Faderport sends fader positions on channels 0-7
         if channel >= 0 && channel < 8 {
             onFaderMove?(channel, value)
         }
     }
 
-    /// Handle note on (button press)
     private func handleNoteOn(_ noteOn: MIDIEvent.NoteOn) {
         if let button = FaderportButton(noteNumber: Int(noteOn.note.number.intValue)) {
             onButtonPress?(button, true)
         }
     }
 
-    /// Handle note off (button release)
     private func handleNoteOff(_ noteOff: MIDIEvent.NoteOff) {
         if let button = FaderportButton(noteNumber: Int(noteOff.note.number.intValue)) {
             onButtonPress?(button, false)
         }
     }
 
-    /// Handle control change (encoder, etc.)
     private func handleControlChange(_ cc: MIDIEvent.CC) {
         let controller = cc.controller.number.intValue
         let value = Int(cc.value.midi1Value.intValue)
 
-        // Encoder typically on CC 60
         if controller == 60 {
-            // Relative encoding: 1-63 = clockwise, 65-127 = counter-clockwise
             let delta = value < 64 ? value : value - 128
             onEncoderTurn?(delta)
         }
@@ -151,19 +139,7 @@ final class MIDIService {
 
     /// Send fader position to Faderport (for motorised feedback)
     func sendFaderPosition(fader: Int, value: Float) {
-        guard isConnected, let manager = midiManager else { return }
-
-        // Convert 0.0-1.0 to pitch bend value
-        let pitchBendValue = UInt16(value * 16383)
-
-        // Create pitch bend message
-        let event = MIDIEvent.pitchBend(
-            value: .init(pitchBendValue),
-            channel: UInt4(fader)
-        )
-
-        // Send via output connection
-        // TODO: Implement output sending when output connection is set up
+        // TODO: Implement output connection for motorised fader feedback
     }
 }
 
@@ -187,7 +163,7 @@ enum MIDIServiceError: LocalizedError {
 }
 
 /// Faderport button identifiers
-enum FaderportButton: Equatable {
+enum FaderportButton: Equatable, Sendable {
     case mute(Int)
     case solo(Int)
     case select(Int)
@@ -202,7 +178,7 @@ enum FaderportButton: Equatable {
     case channelRight
     case transport(TransportButton)
 
-    enum TransportButton {
+    enum TransportButton: Sendable {
         case rewind
         case fastForward
         case stop
@@ -212,7 +188,6 @@ enum FaderportButton: Equatable {
     }
 
     init?(noteNumber: Int) {
-        // Faderport 8 note mappings (approximate, will need refinement)
         switch noteNumber {
         case 16...23: self = .mute(noteNumber - 16)
         case 24...31: self = .solo(noteNumber - 24)
