@@ -211,12 +211,23 @@ OSCBridge is a native macOS application that bridges PreSonus Faderport 8 contro
 - State tracking for toggle commands (mute, solo, effects)
 - Bus selection management
 - Command queuing with timing delays
+- **Multi-controller support** for absolute submix addressing (see below)
 
 **Key Classes**:
 - `OSCClientManager`: Send commands to TotalMix
 - `OSCServerManager`: Receive feedback from TotalMix
 - `TotalMixStateTracker`: Track current TotalMix state
 - `OSCMessageQueue`: Queue messages with timing
+- `MultiControllerManager`: Manage multiple OSC controllers for submix-locked addressing
+
+**Multi-Controller Mode** (Optional Enhancement):
+TotalMix supports up to 4 independent OSC controllers, each lockable to a specific submix:
+- Controller 1: Port 7001 → Main Out submix
+- Controller 2: Port 7002 → Headphones submix
+- Controller 3: Port 7003 → ADAT 1/2 submix
+- Controller 4: Port 7004 → Additional submix
+
+This enables "absolute addressing" where commands to a specific port always affect the same submix, eliminating the need for `/setSubmix` commands. See `MULTI_CONTROLLER_RESEARCH.md` for details.
 
 #### 3. Mapping Engine
 **Responsibilities**:
@@ -626,7 +637,7 @@ actor OSCClientManager {
 
 | Limitation | Impact | Workaround |
 |-----------|--------|-----------|
-| No absolute addressing | Must select bus before channel commands | Always send bus selection first |
+| No absolute addressing | Must select bus before channel commands | **Multi-controller mode**: Configure up to 4 OSC controllers on different ports, each locked to a specific submix. See `MULTI_CONTROLLER_RESEARCH.md` |
 | Toggle-only mute/solo | Can't set absolute state | Track state via feedback messages |
 | Effects per-track only | 190+ commands to affect all tracks | Use mute groups or snapshots |
 | No monitor mute OSC | Can't mute main monitor directly | Use `/1/mainDim` to maximum |

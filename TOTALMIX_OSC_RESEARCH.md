@@ -339,7 +339,18 @@ To troubleshoot and understand TotalMix behaviour:
 #### 1. No Absolute Addressing
 **Problem**: Cannot send absolute OSC messages directly to specific channels without first selecting them.
 
-**Workaround**: Use `setBankStart` and `setOffsetInBank` to pre-configure the addressing, or connect multiple OSC ports to different buses simultaneously.
+**Workaround (Recommended)**: Use TotalMix's **Multiple OSC Controller** feature:
+- TotalMix supports up to **4 independent OSC Controllers**
+- Each controller can listen on a **different port** (e.g. 7001, 7002, 7003, 7004)
+- Each controller can be **locked to a specific submix** (e.g. Main Out, Headphones, ADAT 1/2)
+- Commands sent to a locked controller only affect its designated submix
+- This provides "pseudo-absolute addressing" without requiring `/setSubmix` commands
+
+Configuration: Options → Settings → OSC tab → Remote Controller 1/2/3/4
+
+See `MULTI_CONTROLLER_RESEARCH.md` for detailed testing and implementation guidance.
+
+**Alternative**: Use `setBankStart` and `setOffsetInBank` to pre-configure the addressing (more limited).
 
 #### 2. Toggle-Only Behaviour
 **Problem**: Mute, Solo, Trim, Dim, and EQ Enable function as **toggles only**. Cannot explicitly set on/off with 0.0 and 1.0 values.
