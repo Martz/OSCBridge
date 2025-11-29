@@ -29,11 +29,11 @@ struct ActivityLogEntry: Identifiable {
     let message: String
     let type: LogType
 
-    enum LogType {
-        case info
-        case midi
-        case osc
-        case error
-        case warning
+    enum LogType: String {
+        case info = "INFO"
+        case midi = "MIDI"
+        case osc = "OSC"
+        case error = "ERROR"
+        case warning = "WARN"
     }
 }

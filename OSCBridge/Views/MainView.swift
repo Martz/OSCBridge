@@ -273,6 +273,7 @@ struct FaderChannelView: View {
 
 struct ActivityLogView: View {
     @Environment(AppState.self) private var appState
+    @State private var autoScroll = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -281,6 +282,18 @@ struct ActivityLogView: View {
                     .font(.headline)
 
                 Spacer()
+
+                Toggle("Auto-scroll", isOn: $autoScroll)
+                    .toggleStyle(.checkbox)
+                    .font(.caption)
+
+                Button {
+                    copyLogToClipboard()
+                } label: {
+                    Label("Copy All", systemImage: "doc.on.doc")
+                }
+                .buttonStyle(.borderless)
+                .help("Copy all log entries to clipboard")
 
                 Button("Clear") {
                     appState.activityLog.removeAll()
@@ -296,16 +309,37 @@ struct ActivityLogView: View {
                                 .id(entry.id)
                         }
                     }
+                    .textSelection(.enabled)
+                    .padding(.vertical, 4)
                 }
                 .onChange(of: appState.activityLog.count) { _, _ in
-                    if let last = appState.activityLog.last {
+                    if autoScroll, let last = appState.activityLog.last {
                         proxy.scrollTo(last.id, anchor: .bottom)
                     }
                 }
             }
             .background(Color(nsColor: .textBackgroundColor))
             .clipShape(RoundedRectangle(cornerRadius: 4))
+
+            // Entry count
+            Text("\(appState.activityLog.count) entries")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
         }
+    }
+
+    private func copyLogToClipboard() {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "HH:mm:ss.SSS"
+
+        let logText = appState.activityLog.map { entry in
+            let timestamp = formatter.string(from: entry.timestamp)
+            let type = entry.type.rawValue.uppercased().padding(toLength: 5, withPad: " ", startingAt: 0)
+            return "\(timestamp) [\(type)] \(entry.message)"
+        }.joined(separator: "\n")
+
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(logText, forType: .string)
     }
 }
 
@@ -334,7 +368,7 @@ struct LogEntryView: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
-            Text(entry.timestamp, style: .time)
+            Text(formatTimestamp(entry.timestamp))
                 .font(.system(size: 10, design: .monospaced))
                 .foregroundStyle(.secondary)
 
@@ -349,6 +383,12 @@ struct LogEntryView: View {
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 2)
+    }
+
+    private func formatTimestamp(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "HH:mm:ss"
+        return formatter.string(from: date)
     }
 }
 
