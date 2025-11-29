@@ -6,14 +6,17 @@ A native macOS application that bridges PreSonus Faderport 8 control surfaces to
 
 OSCBridge provides rich, interactive control of TotalMix mixing functions through the Faderport 8 physical control surface, with motorised fader feedback and customisable profile mappings.
 
-## Features (Planned)
+## Features
 
-- ✅ Bidirectional control: Faderport ↔ TotalMix
-- ✅ Motorised fader feedback
-- ✅ Customisable control profiles
-- ✅ Support for all TotalMix buses (Input, Playback, Output)
-- ✅ Real-time status monitoring
-- ✅ Native SwiftUI macOS interface
+- ✅ **Bidirectional control**: Faderport faders control TotalMix volumes
+- ✅ **Motorised fader feedback**: TotalMix changes move Faderport faders
+- ✅ **Mute/Solo buttons**: Toggle channel mute and solo states
+- ✅ **Profile system**: Create, edit, duplicate, and delete control profiles
+- ✅ **Bus support**: Input, Playback, and Output bus profiles
+- ✅ **Bank support**: Control channels 1-8, 9-16, or 17-24
+- ✅ **Activity logging**: Real-time MIDI and OSC message display with copy support
+- ✅ **Interactive mixer view**: Draggable on-screen faders
+- ✅ **Native SwiftUI interface**: Modern macOS design
 
 ## Technology Stack
 
@@ -66,17 +69,23 @@ OSCBridge/
 └── PROJECT_PLAN.md          # Detailed implementation plan
 ```
 
-## Development Phases
+## Development Status
 
-This project follows an incremental proof of concept approach:
+This project has completed its proof of concept phase:
 
-1. **Phase 1**: Project setup & dependencies
-2. **Phase 2**: MIDI detection & input display
-3. **Phase 3**: OSC basic communication
-4. **Phase 4**: Bidirectional control (Faderport → TotalMix)
-5. **Phase 5**: Motorised fader feedback (TotalMix → Faderport)
-6. **Phase 6**: Profile system design
-7. **Phase 7**: Enhanced UI & polish
+- ✅ **Phase 1**: Project setup & dependencies
+- ✅ **Phase 2**: MIDI detection & input handling
+- ✅ **Phase 3**: OSC communication with TotalMix
+- ✅ **Phase 4**: Bidirectional fader control
+- ✅ **Phase 5**: Motorised fader feedback
+- ✅ **Phase 6**: Profile system with CRUD operations
+- ✅ **Phase 7**: Enhanced UI with activity logging
+
+### Upcoming Features
+
+- Bank switching via Faderport buttons
+- Scribble strip display support (SysEx)
+- Multi-controller OSC mode for absolute addressing
 
 
 ## Resources
