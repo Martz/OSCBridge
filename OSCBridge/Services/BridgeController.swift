@@ -102,7 +102,7 @@ final class BridgeController: @unchecked Sendable {
             }
         }
 
-        // Update mute/solo states
+        // Update mute/solo states and LEDs
         for buttonMapping in profile.buttonMappings {
             let channelIndex = profile.startChannel - 1 + buttonMapping.channelIndex
 
@@ -110,9 +110,11 @@ final class BridgeController: @unchecked Sendable {
                 if buttonMapping.buttonType == "mute" && channelIndex < (appState?.mixer.channelMutes.count ?? 0) {
                     let muted = appState?.mixer.channelMutes[channelIndex] ?? false
                     appState?.device.muteStates[buttonMapping.channelIndex] = muted
+                    midiService.sendButtonLED(button: .mute, channel: buttonMapping.channelIndex, on: muted)
                 } else if buttonMapping.buttonType == "solo" && channelIndex < (appState?.mixer.channelSolos.count ?? 0) {
                     let soloed = appState?.mixer.channelSolos[channelIndex] ?? false
                     appState?.device.soloStates[buttonMapping.channelIndex] = soloed
+                    midiService.sendButtonLED(button: .solo, channel: buttonMapping.channelIndex, on: soloed)
                 }
             }
         }
@@ -146,11 +148,29 @@ final class BridgeController: @unchecked Sendable {
         }
 
         oscService.onMuteChange = { [weak self] channel, muted in
-            self?.appState?.mixer.channelMutes[channel] = muted
+            guard let self else { return }
+            self.appState?.mixer.channelMutes[channel] = muted
+
+            // Update Faderport LED if this channel is visible
+            let bankOffset = self.appState?.mixer.bankOffset ?? 0
+            let faderIndex = channel - bankOffset
+            if faderIndex >= 0 && faderIndex < 8 {
+                self.appState?.device.muteStates[faderIndex] = muted
+                self.midiService.sendButtonLED(button: .mute, channel: faderIndex, on: muted)
+            }
         }
 
         oscService.onSoloChange = { [weak self] channel, soloed in
-            self?.appState?.mixer.channelSolos[channel] = soloed
+            guard let self else { return }
+            self.appState?.mixer.channelSolos[channel] = soloed
+
+            // Update Faderport LED if this channel is visible
+            let bankOffset = self.appState?.mixer.bankOffset ?? 0
+            let faderIndex = channel - bankOffset
+            if faderIndex >= 0 && faderIndex < 8 {
+                self.appState?.device.soloStates[faderIndex] = soloed
+                self.midiService.sendButtonLED(button: .solo, channel: faderIndex, on: soloed)
+            }
         }
 
         oscService.onMasterVolumeChange = { [weak self] value in
@@ -232,6 +252,10 @@ final class BridgeController: @unchecked Sendable {
             oscService.toggleMute(channel: channel)
             appState?.device.toggleMute(channel)
 
+            // Update LED state on Faderport
+            let newState = appState?.device.muteStates[channel] ?? false
+            midiService.sendButtonLED(button: .mute, channel: channel, on: newState)
+
         case .solo(let channel):
             // Send bus selection first
             if let bus = profile?.bus {
@@ -239,6 +263,10 @@ final class BridgeController: @unchecked Sendable {
             }
             oscService.toggleSolo(channel: channel)
             appState?.device.toggleSolo(channel)
+
+            // Update LED state on Faderport
+            let newState = appState?.device.soloStates[channel] ?? false
+            midiService.sendButtonLED(button: .solo, channel: channel, on: newState)
 
         case .bankLeft:
             // Move bank down by 8 channels

@@ -175,6 +175,57 @@ final class MIDIService: @unchecked Sendable {
             onMIDIMessage?("Failed to send fader position: \(error.localizedDescription)")
         }
     }
+
+    /// Send button LED state to Faderport
+    /// - Parameters:
+    ///   - button: The button type (mute, solo, select)
+    ///   - channel: Channel index (0-7)
+    ///   - on: Whether the LED should be on
+    func sendButtonLED(button: ButtonLEDType, channel: Int, on: Bool) {
+        guard channel >= 0 && channel < 8,
+              let manager = midiManager,
+              let outputConnection = manager.managedOutputConnections["FaderportOutput"] else {
+            return
+        }
+
+        let noteNumber = button.baseNote + channel
+
+        let event: MIDIEvent
+        if on {
+            event = .noteOn(
+                UInt7(noteNumber),
+                velocity: .midi1(127),
+                channel: 0
+            )
+        } else {
+            event = .noteOff(
+                UInt7(noteNumber),
+                velocity: .midi1(0),
+                channel: 0
+            )
+        }
+
+        do {
+            try outputConnection.send(event: event)
+        } catch {
+            onMIDIMessage?("Failed to send button LED: \(error.localizedDescription)")
+        }
+    }
+
+    /// Button LED types with their base MIDI note numbers
+    enum ButtonLEDType {
+        case mute   // Notes 16-23
+        case solo   // Notes 24-31
+        case select // Notes 32-39
+
+        var baseNote: Int {
+            switch self {
+            case .mute: return 16
+            case .solo: return 24
+            case .select: return 32
+            }
+        }
+    }
 }
 
 // MARK: - Supporting Types
