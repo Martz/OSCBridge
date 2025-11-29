@@ -10,13 +10,14 @@ final class BridgeController: @unchecked Sendable {
     // Reference to app state (set during init)
     private weak var appState: AppState?
 
-    // Debounce timers
-    private var faderDebounceTimers: [Int: Timer] = [:]
-    private let debounceInterval: TimeInterval = 0.01 // 10ms
+    // Throttle tracking (send immediately, then limit rate)
+    private var lastFaderSendTime: [Int: Date] = [:]
+    private let minSendInterval: TimeInterval = 0.015 // 15ms minimum between sends per fader
 
     // Prevent feedback loops
     private var ignoreMIDIFaders: Set<Int> = []
     private var ignoreOSCChannels: Set<Int> = []
+    private let feedbackPreventionWindow: TimeInterval = 0.03 // 30ms
 
     init() {
         setupCallbacks()
@@ -165,7 +166,7 @@ final class BridgeController: @unchecked Sendable {
     // MARK: - MIDI -> OSC Handlers
 
     private func handleFaderMove(faderIndex: Int, value: Float) {
-        // Ensure we're on main thread for UI updates and timer scheduling
+        // Ensure we're on main thread for UI updates
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
 
@@ -174,17 +175,20 @@ final class BridgeController: @unchecked Sendable {
                 return
             }
 
-            // Update local state
+            // Update local state immediately
             self.appState?.device.updateFader(faderIndex, value: value)
 
-            // Debounce before sending OSC
-            self.faderDebounceTimers[faderIndex]?.invalidate()
-            self.faderDebounceTimers[faderIndex] = Timer.scheduledTimer(
-                withTimeInterval: self.debounceInterval,
-                repeats: false
-            ) { [weak self] _ in
-                self?.sendFaderToOSC(faderIndex: faderIndex, value: value)
+            // Throttle: check if enough time has passed since last send
+            let now = Date()
+            if let lastSend = self.lastFaderSendTime[faderIndex],
+               now.timeIntervalSince(lastSend) < self.minSendInterval {
+                // Too soon, skip this update (next one will send)
+                return
             }
+
+            // Send immediately
+            self.lastFaderSendTime[faderIndex] = now
+            self.sendFaderToOSC(faderIndex: faderIndex, value: value)
         }
     }
 
@@ -205,7 +209,7 @@ final class BridgeController: @unchecked Sendable {
 
             // Prevent feedback for a short window
             ignoreOSCChannels.insert(faderIndex)
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in
+            DispatchQueue.main.asyncAfter(deadline: .now() + feedbackPreventionWindow) { [weak self] in
                 self?.ignoreOSCChannels.remove(faderIndex)
             }
         } else {
@@ -278,7 +282,7 @@ final class BridgeController: @unchecked Sendable {
             // Update device state
             appState?.device.updateFader(faderIndex, value: value)
 
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in
+            DispatchQueue.main.asyncAfter(deadline: .now() + feedbackPreventionWindow) { [weak self] in
                 self?.ignoreMIDIFaders.remove(faderIndex)
             }
         }
