@@ -112,7 +112,9 @@ final class BridgeController: @unchecked Sendable {
 
     private func handleFaderMove(faderIndex: Int, value: Float) {
         // Skip if we're in a feedback prevention window
-        guard !ignoreMIDIFaders.contains(faderIndex) else { return }
+        guard !ignoreMIDIFaders.contains(faderIndex) else {
+            return
+        }
 
         // Update local state
         appState?.device.updateFader(faderIndex, value: value)
@@ -128,10 +130,18 @@ final class BridgeController: @unchecked Sendable {
     }
 
     private func sendFaderToOSC(faderIndex: Int, value: Float) {
-        guard let profile = appState?.profile.currentProfile else { return }
+        guard let profile = appState?.profile.currentProfile else {
+            appState?.log("No profile selected, cannot send OSC", type: .warning)
+            return
+        }
 
         // Find mapping for this fader
         if let mapping = profile.faderMappings.first(where: { $0.faderIndex == faderIndex }) {
+            // TotalMix requires bus selection before volume commands
+            // Send bus selection first
+            oscService.send(address: profile.bus.oscAddress, value: 1.0)
+
+            // Then send volume command
             oscService.send(address: mapping.oscAddress, value: value)
 
             // Prevent feedback for a short window
@@ -139,18 +149,31 @@ final class BridgeController: @unchecked Sendable {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in
                 self?.ignoreOSCChannels.remove(faderIndex)
             }
+        } else {
+            appState?.log("No mapping found for fader \(faderIndex)", type: .warning)
         }
     }
 
     private func handleButtonPress(button: FaderportButton, pressed: Bool) {
         guard pressed else { return } // Only handle press, not release
 
+        // Get current profile for bus selection
+        let profile = appState?.profile.currentProfile
+
         switch button {
         case .mute(let channel):
+            // Send bus selection first
+            if let bus = profile?.bus {
+                oscService.send(address: bus.oscAddress, value: 1.0)
+            }
             oscService.toggleMute(channel: channel)
             appState?.device.toggleMute(channel)
 
         case .solo(let channel):
+            // Send bus selection first
+            if let bus = profile?.bus {
+                oscService.send(address: bus.oscAddress, value: 1.0)
+            }
             oscService.toggleSolo(channel: channel)
             appState?.device.toggleSolo(channel)
 
