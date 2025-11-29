@@ -115,7 +115,7 @@ actor ProfileManager {
             id: UUID(),
             name: newName,
             bus: profile.bus,
-            bankOffset: profile.bankOffset,
+            startChannel: profile.startChannel,
             faderMappings: profile.faderMappings,
             buttonMappings: profile.buttonMappings
         )
@@ -144,7 +144,7 @@ actor ProfileManager {
             id: UUID(),
             name: decoded.name,
             bus: decoded.bus,
-            bankOffset: decoded.bankOffset,
+            startChannel: decoded.startChannel,
             faderMappings: decoded.faderMappings,
             buttonMappings: decoded.buttonMappings
         )
@@ -164,10 +164,7 @@ actor ProfileManager {
     }
 
     private func defaultProfiles() -> [Profile] {
-        [
-            Profile.inputChannelsDefault,
-            Profile.playbackChannelsDefault
-        ]
+        Profile.defaultProfiles
     }
 }
 

@@ -356,44 +356,354 @@ struct LogEntryView: View {
 
 struct ProfileSelectorView: View {
     @Environment(AppState.self) private var appState
+    @State private var showingNewProfile = false
+    @State private var editingProfile: Profile?
+    @State private var showingDeleteConfirmation = false
+    @State private var profileToDelete: Profile?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("Control Profiles")
-                .font(.headline)
+            // Header with title and action buttons
+            HStack {
+                Text("Control Profiles")
+                    .font(.headline)
 
-            List(appState.profile.availableProfiles, selection: Binding(
+                Spacer()
+
+                Button {
+                    showingNewProfile = true
+                } label: {
+                    Label("New", systemImage: "plus")
+                }
+                .buttonStyle(.borderless)
+            }
+
+            // Profile list
+            List(selection: Binding(
                 get: { appState.profile.currentProfile?.id },
                 set: { id in
                     if let id, let profile = appState.profile.availableProfiles.first(where: { $0.id == id }) {
                         appState.profile.currentProfile = profile
                     }
                 }
-            )) { profile in
-                ProfileRowView(profile: profile)
+            )) {
+                ForEach(appState.profile.availableProfiles) { profile in
+                    ProfileRowView(
+                        profile: profile,
+                        isSelected: appState.profile.currentProfile?.id == profile.id,
+                        onEdit: { editingProfile = profile },
+                        onDuplicate: { _ = appState.profile.duplicateProfile(profile) },
+                        onDelete: {
+                            profileToDelete = profile
+                            showingDeleteConfirmation = true
+                        }
+                    )
                     .tag(profile.id)
+                }
             }
             .listStyle(.bordered(alternatesRowBackgrounds: true))
+
+            // Current profile details
+            if let current = appState.profile.currentProfile {
+                ProfileDetailView(profile: current)
+            }
+        }
+        .sheet(isPresented: $showingNewProfile) {
+            ProfileEditorView(mode: .create) { newProfile in
+                appState.profile.addProfile(newProfile)
+                appState.profile.currentProfile = newProfile
+            }
+        }
+        .sheet(item: $editingProfile) { profile in
+            ProfileEditorView(mode: .edit(profile)) { updatedProfile in
+                appState.profile.updateProfile(updatedProfile)
+            }
+        }
+        .alert("Delete Profile", isPresented: $showingDeleteConfirmation) {
+            Button("Cancel", role: .cancel) {
+                profileToDelete = nil
+            }
+            Button("Delete", role: .destructive) {
+                if let profile = profileToDelete {
+                    appState.profile.deleteProfile(profile)
+                }
+                profileToDelete = nil
+            }
+        } message: {
+            if let profile = profileToDelete {
+                Text("Are you sure you want to delete \"\(profile.name)\"? This cannot be undone.")
+            }
         }
     }
 }
 
 struct ProfileRowView: View {
     let profile: Profile
+    let isSelected: Bool
+    var onEdit: () -> Void
+    var onDuplicate: () -> Void
+    var onDelete: () -> Void
+
+    @State private var isHovering = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(profile.name)
-                .font(.body)
+        HStack {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(profile.name)
+                    .font(.body)
+                    .fontWeight(isSelected ? .semibold : .regular)
 
-            HStack(spacing: 12) {
-                Label(profile.bus.capitalized, systemImage: "waveform")
-                Label("Bank \(profile.bankOffset / 8 + 1)", systemImage: "number")
+                HStack(spacing: 12) {
+                    Label(profile.bus.rawValue, systemImage: profile.bus.icon)
+                    Label("Ch \(profile.channelRange)", systemImage: "number")
+                }
+                .font(.caption)
+                .foregroundStyle(.secondary)
             }
-            .font(.caption)
-            .foregroundStyle(.secondary)
+
+            Spacer()
+
+            if isHovering {
+                HStack(spacing: 4) {
+                    Button {
+                        onEdit()
+                    } label: {
+                        Image(systemName: "pencil")
+                    }
+                    .buttonStyle(.borderless)
+                    .help("Edit profile")
+
+                    Button {
+                        onDuplicate()
+                    } label: {
+                        Image(systemName: "doc.on.doc")
+                    }
+                    .buttonStyle(.borderless)
+                    .help("Duplicate profile")
+
+                    Button {
+                        onDelete()
+                    } label: {
+                        Image(systemName: "trash")
+                    }
+                    .buttonStyle(.borderless)
+                    .foregroundStyle(.red)
+                    .help("Delete profile")
+                }
+            }
         }
         .padding(.vertical, 4)
+        .contentShape(Rectangle())
+        .onHover { hovering in
+            isHovering = hovering
+        }
+    }
+}
+
+struct ProfileDetailView: View {
+    let profile: Profile
+
+    var body: some View {
+        GroupBox("Active Profile: \(profile.name)") {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 20) {
+                    DetailItem(label: "Bus", value: profile.bus.rawValue, icon: profile.bus.icon)
+                    DetailItem(label: "Channels", value: profile.channelRange, icon: "number")
+                }
+
+                Divider()
+
+                Text("Fader Mappings")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 4), spacing: 4) {
+                    ForEach(profile.faderMappings, id: \.faderIndex) { mapping in
+                        Text("F\(mapping.faderIndex + 1): Ch\(profile.startChannel + mapping.faderIndex)")
+                            .font(.system(size: 10, design: .monospaced))
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background(Color.accentColor.opacity(0.1))
+                            .clipShape(RoundedRectangle(cornerRadius: 4))
+                    }
+                }
+            }
+            .padding(8)
+        }
+    }
+}
+
+struct DetailItem: View {
+    let label: String
+    let value: String
+    let icon: String
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Image(systemName: icon)
+                .foregroundStyle(.secondary)
+            Text("\(label):")
+                .foregroundStyle(.secondary)
+            Text(value)
+                .fontWeight(.medium)
+        }
+        .font(.caption)
+    }
+}
+
+// MARK: - Profile Editor
+
+struct ProfileEditorView: View {
+    enum Mode: Identifiable {
+        case create
+        case edit(Profile)
+
+        var id: String {
+            switch self {
+            case .create: return "create"
+            case .edit(let profile): return profile.id.uuidString
+            }
+        }
+    }
+
+    let mode: Mode
+    let onSave: (Profile) -> Void
+
+    @Environment(\.dismiss) private var dismiss
+
+    @State private var name: String = ""
+    @State private var bus: Profile.BusType = .input
+    @State private var startChannel: Int = 1
+
+    private var isEditing: Bool {
+        if case .edit = mode { return true }
+        return false
+    }
+
+    private var title: String {
+        isEditing ? "Edit Profile" : "New Profile"
+    }
+
+    private var isValid: Bool {
+        !name.trimmingCharacters(in: .whitespaces).isEmpty
+    }
+
+    init(mode: Mode, onSave: @escaping (Profile) -> Void) {
+        self.mode = mode
+        self.onSave = onSave
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            // Header
+            HStack {
+                Text(title)
+                    .font(.headline)
+                Spacer()
+                Button {
+                    dismiss()
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(.secondary)
+                }
+                .buttonStyle(.plain)
+            }
+            .padding()
+
+            Divider()
+
+            // Form
+            Form {
+                Section("Profile Details") {
+                    TextField("Name", text: $name)
+                        .textFieldStyle(.roundedBorder)
+
+                    Picker("Bus Type", selection: $bus) {
+                        ForEach(Profile.BusType.allCases) { busType in
+                            Label(busType.rawValue, systemImage: busType.icon)
+                                .tag(busType)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+
+                    Picker("Starting Channel", selection: $startChannel) {
+                        ForEach([1, 9, 17], id: \.self) { start in
+                            Text("Channels \(start)-\(start + 7)").tag(start)
+                        }
+                    }
+                }
+
+                Section("Channel Mapping Preview") {
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 4), spacing: 8) {
+                        ForEach(0..<8, id: \.self) { i in
+                            VStack(spacing: 2) {
+                                Text("Fader \(i + 1)")
+                                    .font(.caption2)
+                                    .foregroundStyle(.secondary)
+                                Text("Ch \(startChannel + i)")
+                                    .font(.system(size: 11, design: .monospaced))
+                                    .fontWeight(.medium)
+                            }
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 6)
+                            .background(Color.accentColor.opacity(0.1))
+                            .clipShape(RoundedRectangle(cornerRadius: 6))
+                        }
+                    }
+                }
+            }
+            .formStyle(.grouped)
+            .padding()
+
+            Divider()
+
+            // Footer buttons
+            HStack {
+                Button("Cancel") {
+                    dismiss()
+                }
+                .keyboardShortcut(.cancelAction)
+
+                Spacer()
+
+                Button(isEditing ? "Save" : "Create") {
+                    save()
+                }
+                .keyboardShortcut(.defaultAction)
+                .disabled(!isValid)
+            }
+            .padding()
+        }
+        .frame(width: 400, height: 420)
+        .onAppear {
+            if case .edit(let profile) = mode {
+                name = profile.name
+                bus = profile.bus
+                startChannel = profile.startChannel
+            }
+        }
+    }
+
+    private func save() {
+        let trimmedName = name.trimmingCharacters(in: .whitespaces)
+
+        let profile: Profile
+        if case .edit(let existing) = mode {
+            // Keep the same ID when editing
+            profile = Profile(
+                id: existing.id,
+                name: trimmedName,
+                bus: bus,
+                startChannel: startChannel,
+                faderMappings: Profile.create(name: trimmedName, bus: bus, startChannel: startChannel).faderMappings,
+                buttonMappings: Profile.create(name: trimmedName, bus: bus, startChannel: startChannel).buttonMappings
+            )
+        } else {
+            profile = Profile.create(name: trimmedName, bus: bus, startChannel: startChannel)
+        }
+
+        onSave(profile)
+        dismiss()
     }
 }
 
