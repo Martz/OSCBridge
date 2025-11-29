@@ -14,7 +14,7 @@ struct MainView: View {
 
             // Main content
             TabView(selection: $selectedTab) {
-                MixerView()
+                MixerView(bridgeController: bridgeController)
                     .tabItem {
                         Label("Mixer", systemImage: "slider.horizontal.3")
                     }
@@ -129,6 +129,7 @@ struct ConnectionStatusView: View {
 
 struct MixerView: View {
     @Environment(AppState.self) private var appState
+    let bridgeController: BridgeController
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -162,7 +163,10 @@ struct MixerView: View {
                         index: index,
                         volume: appState.device.faderPositions[index],
                         muted: appState.device.muteStates[index],
-                        soloed: appState.device.soloStates[index]
+                        soloed: appState.device.soloStates[index],
+                        onValueChange: { newValue in
+                            handleFaderChange(index: index, value: newValue)
+                        }
                     )
                 }
             }
@@ -170,6 +174,14 @@ struct MixerView: View {
             .background(Color(nsColor: .controlBackgroundColor))
             .clipShape(RoundedRectangle(cornerRadius: 8))
         }
+    }
+
+    private func handleFaderChange(index: Int, value: Float) {
+        // Update the device state
+        appState.device.updateFader(index, value: value)
+
+        // Send MIDI to move the motorised fader on the Faderport
+        bridgeController.midiService.sendFaderPosition(fader: index, value: value)
     }
 }
 
@@ -180,6 +192,9 @@ struct FaderChannelView: View {
     let volume: Float
     let muted: Bool
     let soloed: Bool
+    var onValueChange: ((Float) -> Void)?
+
+    @State private var isDragging = false
 
     var body: some View {
         VStack(spacing: 8) {
@@ -188,9 +203,14 @@ struct FaderChannelView: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
 
-            // Fader representation
+            // Fader representation (interactive)
             GeometryReader { geo in
                 ZStack(alignment: .bottom) {
+                    // Track background (larger hit area)
+                    RoundedRectangle(cornerRadius: 4)
+                        .fill(Color(nsColor: .separatorColor).opacity(0.3))
+                        .frame(width: 30)
+
                     // Track
                     RoundedRectangle(cornerRadius: 2)
                         .fill(Color(nsColor: .separatorColor))
@@ -203,11 +223,29 @@ struct FaderChannelView: View {
 
                     // Knob
                     RoundedRectangle(cornerRadius: 2)
-                        .fill(.primary)
-                        .frame(width: 24, height: 8)
-                        .offset(y: -geo.size.height * CGFloat(volume) + 4)
+                        .fill(isDragging ? Color.accentColor : Color.primary)
+                        .frame(width: 28, height: 10)
+                        .shadow(color: .black.opacity(0.2), radius: isDragging ? 2 : 1)
+                        .offset(y: -geo.size.height * CGFloat(volume) + 5)
                 }
                 .frame(maxWidth: .infinity)
+                .contentShape(Rectangle())
+                .gesture(
+                    DragGesture(minimumDistance: 0)
+                        .onChanged { gesture in
+                            isDragging = true
+                            // Calculate new value based on drag position
+                            // Y increases downward, so invert: top = 1.0, bottom = 0.0
+                            let height = geo.size.height
+                            let yPosition = gesture.location.y
+                            let newValue = Float(1.0 - (yPosition / height))
+                            let clampedValue = min(max(newValue, 0.0), 1.0)
+                            onValueChange?(clampedValue)
+                        }
+                        .onEnded { _ in
+                            isDragging = false
+                        }
+                )
             }
             .frame(height: 150)
 

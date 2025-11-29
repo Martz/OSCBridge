@@ -6,6 +6,7 @@ import MIDIKit
 @Observable
 final class MIDIService: @unchecked Sendable {
     private var midiManager: MIDIManager?
+    private var outputConnection: MIDIOutputConnection?
 
     // Callbacks
     var onFaderMove: (@Sendable (Int, Float) -> Void)?
@@ -48,25 +49,38 @@ final class MIDIService: @unchecked Sendable {
             throw MIDIServiceError.managerNotInitialised
         }
 
-        // Find the device
-        guard let endpoint = manager.endpoints.outputs.first(where: {
+        // Find the output endpoint (Faderport sends MIDI to us)
+        guard let outputEndpoint = manager.endpoints.outputs.first(where: {
             $0.displayName.contains(deviceName)
         }) else {
             throw MIDIServiceError.deviceNotFound(deviceName)
         }
 
-        // Create connection
+        // Find the input endpoint (we send MIDI to Faderport for motorised faders)
+        let inputEndpoint = manager.endpoints.inputs.first(where: {
+            $0.displayName.contains(deviceName)
+        })
+
+        // Create input connection (receive from Faderport)
         do {
             try manager.addInputConnection(
-                to: .outputs([endpoint]),
+                to: .outputs([outputEndpoint]),
                 tag: "FaderportInput",
                 receiver: .events { [weak self] events, _, _ in
                     self?.handleMIDIEvents(events)
                 }
             )
 
+            // Create output connection (send to Faderport for motorised feedback)
+            if let inputEndpoint {
+                try manager.addOutputConnection(
+                    to: .inputs([inputEndpoint]),
+                    tag: "FaderportOutput"
+                )
+            }
+
             isConnected = true
-            connectedDeviceName = endpoint.displayName
+            connectedDeviceName = outputEndpoint.displayName
             onConnectionChange?(true, nil)
 
         } catch {
@@ -77,6 +91,7 @@ final class MIDIService: @unchecked Sendable {
     /// Disconnect from current device
     func disconnect() {
         midiManager?.remove(.inputConnection, .withTag("FaderportInput"))
+        midiManager?.remove(.outputConnection, .withTag("FaderportOutput"))
         isConnected = false
         connectedDeviceName = nil
         onConnectionChange?(false, nil)
@@ -139,7 +154,26 @@ final class MIDIService: @unchecked Sendable {
 
     /// Send fader position to Faderport (for motorised feedback)
     func sendFaderPosition(fader: Int, value: Float) {
-        // TODO: Implement output connection for motorised fader feedback
+        guard fader >= 0 && fader < 8,
+              let manager = midiManager,
+              let outputConnection = manager.managedOutputConnections["FaderportOutput"] else {
+            return
+        }
+
+        // Convert 0.0-1.0 to bipolar -1.0 to 1.0 range for pitch bend
+        let bipolarValue = Double(value * 2.0 - 1.0)
+
+        // Create pitch bend event on the corresponding channel
+        let pitchBend = MIDIEvent.pitchBend(
+            value: .bipolarUnitInterval(bipolarValue),
+            channel: UInt4(fader)
+        )
+
+        do {
+            try outputConnection.send(event: pitchBend)
+        } catch {
+            onMIDIMessage?("Failed to send fader position: \(error.localizedDescription)")
+        }
     }
 }
 
