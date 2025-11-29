@@ -68,6 +68,60 @@ final class BridgeController: @unchecked Sendable {
         appState?.mixer.isConnected = false
     }
 
+    /// Sync Faderport to current profile state
+    /// Call this when profile changes to update fader positions and button states
+    func syncFaderportToProfile() {
+        guard let profile = appState?.profile.currentProfile else {
+            appState?.log("No profile to sync", type: .warning)
+            return
+        }
+
+        appState?.log("Syncing Faderport to profile: \(profile.name)", type: .info)
+
+        // Request current state from TotalMix by selecting the bus
+        // This will trigger TotalMix to send feedback for all channels
+        oscService.send(address: profile.bus.oscAddress, value: 1.0)
+
+        // For each fader, send the current known volume to the Faderport
+        for mapping in profile.faderMappings {
+            let channelIndex = profile.startChannel - 1 + mapping.faderIndex
+
+            // Get current volume from mixer state (if available)
+            if channelIndex >= 0 && channelIndex < (appState?.mixer.channelVolumes.count ?? 0) {
+                let volume = appState?.mixer.channelVolumes[channelIndex] ?? 0.75
+
+                // Prevent feedback loop
+                ignoreMIDIFaders.insert(mapping.faderIndex)
+
+                // Send fader position to Faderport
+                midiService.sendFaderPosition(fader: mapping.faderIndex, value: volume)
+
+                // Update device state
+                appState?.device.updateFader(mapping.faderIndex, value: volume)
+            }
+        }
+
+        // Update mute/solo states
+        for buttonMapping in profile.buttonMappings {
+            let channelIndex = profile.startChannel - 1 + buttonMapping.channelIndex
+
+            if channelIndex >= 0 {
+                if buttonMapping.buttonType == "mute" && channelIndex < (appState?.mixer.channelMutes.count ?? 0) {
+                    let muted = appState?.mixer.channelMutes[channelIndex] ?? false
+                    appState?.device.muteStates[buttonMapping.channelIndex] = muted
+                } else if buttonMapping.buttonType == "solo" && channelIndex < (appState?.mixer.channelSolos.count ?? 0) {
+                    let soloed = appState?.mixer.channelSolos[channelIndex] ?? false
+                    appState?.device.soloStates[buttonMapping.channelIndex] = soloed
+                }
+            }
+        }
+
+        // Clear feedback prevention after a short delay
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak self] in
+            self?.ignoreMIDIFaders.removeAll()
+        }
+    }
+
     // MARK: - Callback Setup
 
     private func setupCallbacks() {

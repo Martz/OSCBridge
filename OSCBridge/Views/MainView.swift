@@ -26,7 +26,7 @@ struct MainView: View {
                     }
                     .tag(1)
 
-                ProfileSelectorView()
+                ProfileSelectorView(bridgeController: bridgeController)
                     .tabItem {
                         Label("Profiles", systemImage: "square.stack.3d.up")
                     }
@@ -38,6 +38,9 @@ struct MainView: View {
         .task {
             bridgeController.configure(with: appState)
             await bridgeController.start()
+            // Sync Faderport to initial profile after startup
+            try? await Task.sleep(for: .milliseconds(500))
+            bridgeController.syncFaderportToProfile()
         }
     }
 }
@@ -396,6 +399,8 @@ struct LogEntryView: View {
 
 struct ProfileSelectorView: View {
     @Environment(AppState.self) private var appState
+    let bridgeController: BridgeController
+
     @State private var showingNewProfile = false
     @State private var editingProfile: Profile?
     @State private var showingDeleteConfirmation = false
@@ -424,6 +429,8 @@ struct ProfileSelectorView: View {
                 set: { id in
                     if let id, let profile = appState.profile.availableProfiles.first(where: { $0.id == id }) {
                         appState.profile.currentProfile = profile
+                        // Sync Faderport to new profile
+                        bridgeController.syncFaderportToProfile()
                     }
                 }
             )) {
@@ -452,11 +459,17 @@ struct ProfileSelectorView: View {
             ProfileEditorView(mode: .create) { newProfile in
                 appState.profile.addProfile(newProfile)
                 appState.profile.currentProfile = newProfile
+                // Sync Faderport to new profile
+                bridgeController.syncFaderportToProfile()
             }
         }
         .sheet(item: $editingProfile) { profile in
             ProfileEditorView(mode: .edit(profile)) { updatedProfile in
                 appState.profile.updateProfile(updatedProfile)
+                // If editing the current profile, sync Faderport
+                if appState.profile.currentProfile?.id == updatedProfile.id {
+                    bridgeController.syncFaderportToProfile()
+                }
             }
         }
         .alert("Delete Profile", isPresented: $showingDeleteConfirmation) {
