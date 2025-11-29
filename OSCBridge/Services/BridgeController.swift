@@ -111,21 +111,26 @@ final class BridgeController: @unchecked Sendable {
     // MARK: - MIDI -> OSC Handlers
 
     private func handleFaderMove(faderIndex: Int, value: Float) {
-        // Skip if we're in a feedback prevention window
-        guard !ignoreMIDIFaders.contains(faderIndex) else {
-            return
-        }
+        // Ensure we're on main thread for UI updates and timer scheduling
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
 
-        // Update local state
-        appState?.device.updateFader(faderIndex, value: value)
+            // Skip if we're in a feedback prevention window
+            guard !self.ignoreMIDIFaders.contains(faderIndex) else {
+                return
+            }
 
-        // Debounce before sending OSC
-        faderDebounceTimers[faderIndex]?.invalidate()
-        faderDebounceTimers[faderIndex] = Timer.scheduledTimer(
-            withTimeInterval: debounceInterval,
-            repeats: false
-        ) { [weak self] _ in
-            self?.sendFaderToOSC(faderIndex: faderIndex, value: value)
+            // Update local state
+            self.appState?.device.updateFader(faderIndex, value: value)
+
+            // Debounce before sending OSC
+            self.faderDebounceTimers[faderIndex]?.invalidate()
+            self.faderDebounceTimers[faderIndex] = Timer.scheduledTimer(
+                withTimeInterval: self.debounceInterval,
+                repeats: false
+            ) { [weak self] _ in
+                self?.sendFaderToOSC(faderIndex: faderIndex, value: value)
+            }
         }
     }
 
